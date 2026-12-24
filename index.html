@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>My Star Tracker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#6a1b9a">
 <style>
 :root{color-scheme:light}
 *{box-sizing:border-box}
@@ -30,6 +34,14 @@ nav{position:fixed;bottom:0;left:0;right:0;background:#fff8fc;border-top:2px sol
 nav button{flex:1}
 .quote{background:#fff3b0;border-radius:12px;padding:10px 12px}
 .note{background:#e3e6fa;border-radius:12px;padding:10px 12px}
+body{background:linear-gradient(160deg,#ffe3f1,#f0e5ff 45%,#e0f4ff 75%,#fff3d6) fixed}
+header{background:linear-gradient(120deg,#6a1b9a,#c2257a 60%,#c8500a);box-shadow:0 4px 14px #6a1b9a40}
+.quote{background:linear-gradient(120deg,#fff0a8,#ffd1e8)}
+.card{box-shadow:0 2px 8px #8e5bb526}
+nav{background:#fff}
+nav button:nth-child(1){background:#ffd9ea}nav button:nth-child(2){background:#e9dcff}nav button:nth-child(3){background:#d6ecff}nav button:nth-child(4){background:#ffe9bd}
+nav button.on{background:#6a1b9a;color:#fff;box-shadow:none}
+#signin button{background:#6a1b9a;color:#fff}
 </style>
 </head>
 <body>
@@ -40,7 +52,7 @@ nav button{flex:1}
 <label>Email<input id="email" type="email" autocomplete="username" required></label>
 <label>Password<input id="pass" type="password" autocomplete="current-password" minlength="8" required></label>
 <button>Sign in</button><button type="button" id="signup">Create my account (first time)</button></form>
-
+ 
 <section id="s-today">
  <div class="row"><button id="prev" aria-label="Previous day">‹</button><strong id="date" style="flex:4;text-align:center"></strong><button id="next" aria-label="Next day">›</button></div>
  <div class="quote" id="quote"></div>
@@ -49,7 +61,7 @@ nav button{flex:1}
  <div class="row"><button id="grace"></button><button id="exam"></button></div>
  <label class="card">Current book (finish within 14 days)<input id="book" placeholder="Book title"><span id="bookleft"></span><button id="bookstart" type="button">Start the 14 days from today</button></label>
 </section>
-
+ 
 <section id="s-progress" hidden>
  <div class="card"><div id="all"></div><div class="bar"><i id="allbar"></i></div></div>
  <div class="card"><div id="save"></div><div class="bar"><i id="savebar"></i></div></div>
@@ -60,7 +72,7 @@ nav button{flex:1}
  <h2>Weekly scores</h2><div id="weeks" class="card"></div>
  <h2>Streaks (weeks on target)</h2><div id="streaks" class="card"></div>
 </section>
-
+ 
 <section id="s-mood" hidden>
  <strong id="mdate"></strong>
  <div class="moods" id="moods"></div>
@@ -68,7 +80,7 @@ nav button{flex:1}
  <h2 id="pxtitle">Mood pixels</h2>
  <div class="px card" id="px"></div>
 </section>
-
+ 
 <section id="s-treats" hidden>
  <h2>Ready to open</h2><div id="ready" style="display:flex;flex-direction:column;gap:8px"></div>
  <h2>Big ones</h2><div class="card">👢 3,000 points: knee-high boots<br>🍽️ 4,000 points: solo dinner date</div>
@@ -97,7 +109,7 @@ const add=(s,n)=>{const d=at(s);d.setDate(d.getDate()+n);return iso(d)};
 const monday=s=>add(s,-((at(s).getDay()+6)%7));
 const nice=s=>at(s).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
-
+ 
 let docs={},ready=false,today=iso(new Date()),sel=today,month=today.slice(0,7),col=null;
 function warn(t){$('warn').textContent=t;$('warn').hidden=!t}
 function put(id,data){
@@ -119,7 +131,7 @@ const total=()=>dates().reduce((n,d)=>n+pts(d),0);
 const weeks=()=>[...new Set(dates().filter(d=>pts(d)).map(monday))].sort();
 const met=(m,h)=>{const grace=weekDays(m).some(d=>day(d).grace);return count(m,h[0])>=Math.max(1,h[3]-(grace&&h[3]>1?1:0))};
 function streak(h){let m=monday(today),n=0;if(!met(m,h))m=add(m,-7);while(met(m,h)){n++;m=add(m,-7)}return n}
-
+ 
 function rewards(){
   const out=[];
   weeks().forEach(m=>{const s=score(m),ex=week(m).exam,a=ex?40:60,b=ex?55:80;
@@ -134,7 +146,7 @@ function rewards(){
   dates().filter(d=>day(d).h?.novel).forEach(d=>out.push(['n-'+d,'You finished a novel',['A café reading date','Your next book']]));
   return out;
 }
-
+ 
 function render(){
   if(!ready)return;
   const h=day(sel).h||{},m=monday(sel),w=week(m),s=score(m);
@@ -156,7 +168,7 @@ function render(){
   $('exam').textContent='Exam mode: '+(w.exam?'on':'off');
   const bk=docs.book||{};if(document.activeElement!==$('book'))$('book').value=bk.title||'';
   $('bookleft').textContent=bk.start?Math.max(0,14-Math.round((at(today)-at(bk.start))/864e5))+' days left':'';
-
+ 
   const t=total(),next=[300,1000,2000,3000,4000].find(n=>n>t)||4000;
   $('all').textContent='All-time: '+t+' points. Next milestone: '+next;
   $('allbar').style.width=Math.min(100,t/next*100)+'%';
@@ -175,7 +187,7 @@ function render(){
   $('weeks').replaceChildren(...weeks().reverse().map(x=>el('div','Week of '+nice(x)+': '+score(x)+' points')));
   if(!weeks().length)$('weeks').textContent='Your first score shows after your first tick.';
   $('streaks').replaceChildren(...H.filter(x=>x[3]).map(x=>el('div','🔥 '+x[1]+': '+streak(x))));
-
+ 
   $('mdate').textContent=nice(sel);
   if(!$('moods').children.length)MOODS.forEach(x=>{const b=el('button',x[1]);b.id='m-'+x[0];b.style.background=x[2];b.onclick=()=>setDay(sel,{mood:day(sel).mood===x[0]?'':x[0]});$('moods').append(b)});
   MOODS.forEach(x=>{const on=day(sel).mood===x[0];$('m-'+x[0]).classList.toggle('on',on);$('m-'+x[0]).setAttribute('aria-pressed',on)});
@@ -185,14 +197,14 @@ function render(){
   for(let d=1;d<=31;d++){cells.push(el('div',String(d)));for(let mo=1;mo<=12;mo++){const c=el('div'),k=y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0');
     const md=MOODS.find(x=>x[0]===day(k).mood);c.style.background=iso(at(k))!==k?'transparent':md?md[2]:'#eee';if(md)c.title=nice(k)+': '+md[1];cells.push(c)}}
   $('px').replaceChildren(...cells);
-
+ 
   const list=rewards(),open=list.filter(r=>!docs['t-'+r[0]]);
   $('ready').replaceChildren(...open.map(r=>{const b=el('button','🎁 Open: '+r[1]);b.onclick=()=>{const pick=r[2][Math.floor(Math.random()*r[2].length)];put('t-'+r[0],{treat:pick,why:r[1],on:today})};return b}));
   if(!open.length)$('ready').append(el('div','Nothing to open yet. Keep ticking!','card'));
   const got=Object.keys(docs).filter(k=>k.startsWith('t-')).map(k=>docs[k]).sort((a,b)=>b.on.localeCompare(a.on));
   $('got').replaceChildren(...got.map(g=>el('div','🎉 '+g.treat+' · '+g.why)));if(!got.length)$('got').textContent='Your surprises will appear here.';
   document.querySelector('[data-tab=treats]').textContent='Treats'+(open.length?' ('+open.length+')':'');
-
+ 
   const heavy=Array.from({length:14},(_,i)=>day(add(today,-i)).mood).filter(x=>HEAVY.includes(x)).length;
   $('sub').textContent='Tick what you did, watch the stars add up';
   if(heavy>=10)$('sub').textContent='It has been heavy lately. Please talk to someone you trust or a campus counsellor.';
@@ -216,7 +228,7 @@ autosave('note',(v,d)=>setDay(d,{note:v}));
 autosave('win',v=>setWeek(monday(today),{win:v}));
 autosave('book',v=>put('book',{...docs.book,title:v}));
 $('bookstart').onclick=e=>{e.preventDefault();put('book',{title:$('book').value,start:today})};
-
+ 
 function start(){ready=true;render()}
 function local(){try{docs=JSON.parse(localStorage.getItem('stars'))||{}}catch(e){}warn('Saving on this device only until config.js is filled in.');start()}
 (async()=>{
@@ -261,3 +273,4 @@ document.addEventListener('visibilitychange',()=>{const n=iso(new Date());if(n!=
 </script>
 </body>
 </html>
+ 
