@@ -42,6 +42,9 @@ nav{background:#fff}
 nav button:nth-child(1){background:#ffd9ea}nav button:nth-child(2){background:#e9dcff}nav button:nth-child(3){background:#d6ecff}nav button:nth-child(4){background:#ffe9bd}
 nav button.on{background:#6a1b9a;color:#fff;box-shadow:none}
 #signin button{background:#6a1b9a;color:#fff}
+select{font:inherit;color:inherit;border:2px solid #8e5bb5;border-radius:12px;padding:8px;background:#fff;width:100%;min-height:44px}
+nav{gap:4px;padding:6px}nav button{font-size:13px;padding:4px 2px;min-width:0}
+nav button:nth-child(5){background:#d8f5e8}nav button.on:nth-child(n){background:#6a1b9a;color:#fff}
 </style>
 </head>
 <body>
@@ -57,12 +60,14 @@ nav button.on{background:#6a1b9a;color:#fff;box-shadow:none}
  <div class="row"><button id="prev" aria-label="Previous day">‹</button><strong id="date" style="flex:4;text-align:center"></strong><button id="next" aria-label="Next day">›</button></div>
  <div class="quote" id="quote"></div>
  <div class="card"><div id="wk"></div><div class="bar"><i id="wkbar"></i></div></div>
+ <div id="empty" class="card" hidden>Add your first habit in the <strong>Habits</strong> tab.<br><button type="button" id="starter">Or load the original list</button></div>
  <div id="habits" style="display:flex;flex-direction:column;gap:8px"></div>
  <div class="row"><button id="grace"></button><button id="exam"></button></div>
  <label class="card">Current book (finish within 14 days)<input id="book" placeholder="Book title"><span id="bookleft"></span><button id="bookstart" type="button">Start the 14 days from today</button></label>
 </section>
 
 <section id="s-progress" hidden>
+ <div class="card" id="goal"></div>
  <div class="card"><div id="all"></div><div class="bar"><i id="allbar"></i></div></div>
  <div class="card"><div id="save"></div><div class="bar"><i id="savebar"></i></div></div>
  <div class="row"><button id="mprev" aria-label="Previous month">‹</button><strong id="month" style="flex:4;text-align:center"></strong><button id="mnext" aria-label="Next month">›</button></div>
@@ -84,28 +89,68 @@ nav button.on{background:#6a1b9a;color:#fff;box-shadow:none}
 
 <section id="s-treats" hidden>
  <h2>Ready to open</h2><div id="ready" style="display:flex;flex-direction:column;gap:8px"></div>
- <h2>Big ones</h2><div class="card">👢 3,000 points: knee-high boots<br>🍽️ 4,000 points: solo dinner date</div>
+ <h2>Big ones</h2><div class="card" id="bigs"></div>
  <h2>Treats you've earned</h2><div id="got" class="card"></div>
+</section>
+<section id="s-habits" hidden>
+ <form id="hform" class="card" style="display:flex;flex-direction:column;gap:8px">
+  <strong id="ftitle">Add a habit</strong>
+  <label>Name<input id="f-name" maxlength="40" required></label>
+  <label>Category<select id="f-cat"></select></label>
+  <label>How often<select id="f-times"></select></label>
+  <label>How hard is it for you?<select id="f-hard"><option value="1">Easy</option><option value="1.25" selected>Medium</option><option value="1.5">Hard</option></select></label>
+  <label>Star colour<input id="f-colour" type="color" value="#c2257a" style="height:44px"></label>
+  <button>Save habit</button><button type="button" id="f-cancel" hidden>Cancel editing</button>
+ </form>
+ <h2>Your habits</h2><div id="hlist" style="display:flex;flex-direction:column;gap:8px"></div>
+ <h2>What matters most (top counts most)</h2><div id="cats" style="display:flex;flex-direction:column;gap:8px"></div>
+ <h2>Your treats</h2>
+ <label>Small treats (one per line)<textarea id="t-small" rows="6"></textarea></label>
+ <label>Bigger treats (one per line)<textarea id="t-medium" rows="5"></textarea></label>
+ <label>Big goals, one per line as points: treat<textarea id="t-goals" rows="5" placeholder="300: something small&#10;4000: your final prize"></textarea></label>
+ <button type="button" id="starter2">Load the original treats and end date</button>
+ <h2>Your dates</h2>
+ <label>My goal ends on<input id="end" type="date"></label><div id="pace"></div>
+ <label>Your birthday (for a birthday-week treat)<input id="bday" type="date"></label>
+ <h2>Daily reminder</h2>
+ <label>Remind me at<input id="rtime" type="time"></label>
+ <a id="gcal" class="card" target="_blank" rel="noopener">📅 Add to Google Calendar</a>
+ <button type="button" id="ics">Download for other calendars</button>
 </section>
 </main>
 <nav>
- <button data-tab="today" class="on">Today</button><button data-tab="progress">Progress</button><button data-tab="mood">Mood</button><button data-tab="treats">Treats</button>
+ <button data-tab="today" class="on">Today</button><button data-tab="progress">Progress</button><button data-tab="mood">Mood</button><button data-tab="treats">Treats</button><button data-tab="habits">Habits</button>
 </nav>
 <script src="config.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-const H=[ // key,name,points,weekly target,weekly max,colour,tint
-['weights','Weights',7,2,3,'#c62828','#ffe3e3'],['pilates','Pilates',6,4,4,'#7b1fa2','#f1e1fa'],['steps','Steps 10–12k',5,7,7,'#2e7d32','#e0f5e1'],
-['nails','Nails + skincare',4,1,1,'#ef6c00','#ffecd6'],['scalp','Scalp oil + eyelash care',2,2,3,'#b58900','#fff6c7'],['guasha','Gua sha',2,1,1,'#d81b60','#ffe0ee'],
-['water','Water, 4 bottles',1,7,7,'#1565c0','#dfeeff'],['saving','Saved KSh 1,000',5,1,1,'#00796b','#d8f5f0'],['study','Study (weekend)',5,1,1,'#283593','#e3e6fa'],
-['novel','Finished a novel',10,0,9,'#6d4c41','#efe3da']];
+const CATS={workout:'Workout',eating:'Eating habits',care:'Self-care',study:'Study and growth',money:'Money'};
+const hb=(id,name,cat,times,hard,colour)=>({id,name,cat,times,hard,colour});
+const LIST=[
+hb('weights','Weights','workout',2,1.5,'#c62828'),hb('pilates','Pilates','workout',4,1.25,'#7b1fa2'),hb('steps','Steps 10–12k','workout',7,1,'#2e7d32'),
+hb('nails','Nails + skincare','care',1,1.25,'#ef6c00'),hb('scalp','Scalp oil + eyelash care','care',2,1,'#b58900'),hb('guasha','Gua sha','care',1,1,'#d81b60'),
+hb('water','Water, 4 bottles','care',7,1,'#1565c0'),hb('study','Study (weekend)','study',1,1.25,'#283593'),hb('saving','Saved KSh 1,000','money',1,1.25,'#00796b'),
+{...hb('novel','Finished a novel','study',0,1,'#6d4c41'),flat:10}];
+const BLANK={order:Object.keys(CATS),habits:[],small:[],medium:[],goals:[],end:'',bday:'',rtime:'19:00'};
+const ORIGINAL={...BLANK,habits:LIST,end:'2027-12-31',
+small:['A chocolate bar','Ice cream','A new lip gloss','Fresh flowers','Movie night','Coconut or flavoured water','2 hours just for you','A late-night bake','One selfish thing, just for you','A guilt-free nap','A playlist dance break','A face mask'],
+medium:['A burger','A gua sha roller','New nail polish','A new hair oil','A silk scrunchie or bonnet','A café reading date','A cute water bottle','Cute hair clips'],
+goals:[[300,'A new lip gloss'],[1000,'Fresh flowers'],[2000,'A burger'],[3000,'Knee-high boots'],[4000,'Solo dinner date']].map(([at,t])=>({at,t}))};
+const isOriginal=()=>Object.keys(docs).some(k=>k.startsWith('d-')&&k<'d-2026-12-27'&&Object.keys(docs[k].h||{}).length);
+const OLD={weights:7,pilates:6,steps:5,nails:4,scalp:2,guasha:2,water:1,saving:5,study:5,novel:10};
+const cfgNow=()=>{const base=isOriginal()?ORIGINAL:BLANK,c={...base,...docs.config};
+  if(docs.config?.big3&&!docs.config.goals)c.goals=base.goals.map(g=>g.at===3000?{at:3000,t:docs.config.big3}:g.at===4000?{at:4000,t:docs.config.big4}:g);return c};
+const all=()=>cfgNow().habits;
+const active=()=>all().filter(h=>!h.gone);
+const maxOf=h=>!h.times?9:h.times>1&&h.times<7?h.times+1:h.times;
+const weight=h=>(5-cfgNow().order.indexOf(h.cat))*h.hard;
+const worth=h=>h.flat||Math.round(weight(h)*1000/active().reduce((n,x)=>n+(x.flat?0:weight(x)*x.times),0))/10;
+const earned=(id,v)=>typeof v==='number'?v:v?OLD[id]||0:0;
 const MOODS=[['happy','Happy','#ffe066'],['calm','Calm','#a8d8ff'],['normal','Normal','#e8c39e'],['romantic','Romantic','#ff9ecb'],['tired','Tired','#d9d2e9'],['lonely','Lonely','#b4a7d6'],['numb','Numb','#bdbdbd'],['sad','Sad','#6f9bff'],['angry','Angry','#ff7a70'],['anxious','Anxious','#c77ddb'],['sick','Sick','#a5d66f'],['bitchy','Bitchy','#ffab66']];
 const HEAVY=['sad','angry','anxious','lonely','numb'];
 const moodsOf=x=>x.moods||(x.mood?[x.mood]:[]);
 const isHeavy=x=>moodsOf(x).some(m=>HEAVY.includes(m));
 const QUOTES=["One bad chapter doesn't mean the story is over. Keep going.","Small steps still move you forward. Stay consistent.","Show up, even if it's small today.","You're building her, one tick at a time.","Rest is allowed. Quitting on yourself isn't the plan.","A slow week is still part of your year.","Do it for the you in December.","Done is better than perfect.","Start where you are.","One tick is better than none.","Be as kind to yourself as you are to a friend.","Your pace still counts.","Future you says thank you.","Today doesn't have to be big to matter.","Missed yesterday? Today is new.","Strong is built on ordinary days.","Drink the water. Then see how you feel.","You've come further than you think.","Consistency beats intensity.","Choose yourself today.","Hard things get familiar.","Progress can be quiet.","You can begin again any day.","Keep the promise, even a small version.","Soft days are allowed.","Your effort is adding up.","Glow is a habit.","Just the first five minutes.","Proud of you for opening this.","Nothing you earned disappears."];
-const SMALL=['A chocolate bar','Ice cream','A new lip gloss','Fresh flowers','Movie night','Coconut or flavoured water','2 hours just for you','A late-night bake','One selfish thing, just for you','A guilt-free nap','A playlist dance break','A face mask'];
-const MEDIUM=['A burger','A gua sha roller','New nail polish','A new hair oil','A silk scrunchie or bonnet','A café reading date','A cute water bottle','Cute hair clips'];
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const at=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 const add=(s,n)=>{const d=at(s);d.setDate(d.getDate()+n);return iso(d)};
@@ -127,27 +172,27 @@ const setDay=(d,patch)=>put('d-'+d,{...day(d),...patch});
 const setWeek=(m,patch)=>put('w-'+m,{...week(m),...patch});
 const weekDays=m=>[0,1,2,3,4,5,6].map(i=>add(m,i));
 const count=(m,k)=>weekDays(m).filter(d=>day(d).h?.[k]).length;
-const pts=d=>H.reduce((n,h)=>n+(day(d).h?.[h[0]]?h[2]:0),0);
-const score=m=>weekDays(m).reduce((n,d)=>n+pts(d),0);
+const pts=d=>Object.entries(day(d).h||{}).reduce((n,[id,v])=>n+earned(id,v),0);
+const score=m=>Math.round(weekDays(m).reduce((n,d)=>n+pts(d),0));
 const dates=()=>Object.keys(docs).filter(k=>k.startsWith('d-')).map(k=>k.slice(2)).sort();
-const total=()=>dates().reduce((n,d)=>n+pts(d),0);
+const total=()=>Math.round(dates().reduce((n,d)=>n+pts(d),0));
 const weeks=()=>[...new Set(dates().filter(d=>pts(d)).map(monday))].sort();
-const met=(m,h)=>{const grace=weekDays(m).some(d=>day(d).grace);return count(m,h[0])>=Math.max(1,h[3]-(grace&&h[3]>1?1:0))};
+const met=(m,h)=>{const grace=weekDays(m).some(d=>day(d).grace);return count(m,h.id)>=Math.max(1,h.times-(grace&&h.times>1?1:0))};
 function streak(h){let m=monday(today),n=0;if(!met(m,h))m=add(m,-7);while(met(m,h)){n++;m=add(m,-7)}return n}
 
 function rewards(){
-  const out=[];
+  const out=[],{small:SMALL,medium:MEDIUM,goals}=cfgNow();
   weeks().forEach(m=>{const s=score(m),ex=week(m).exam,a=ex?40:60,b=ex?55:80;
     if(s>=a)out.push(['w1-'+m,a+'+ points, week of '+nice(m),SMALL]);
     if(s>=b)out.push(['w2-'+m,b+'+ points, week of '+nice(m),SMALL])});
-  [[300,SMALL],[1000,MEDIUM],[2000,MEDIUM],[3000,['Knee-high boots']],[4000,['Solo dinner date']]].forEach(([n,p])=>{if(total()>=n)out.push(['m-'+n,n+' all-time points',p])});
-  H.filter(h=>h[3]).forEach(h=>{let run=0,prev=null;weeks().forEach(m=>{if(!met(m,h)){run=0;prev=m;return}run=prev&&add(prev,7)===m?run+1:1;prev=m;
-    if(run===1)out.push(['s1-'+h[0]+'-'+m,h[1]+': a week on target',h[0]==='water'?['Coconut water','Flavoured water','A new drink to try']:SMALL]);
-    if(run%4===0)out.push(['s4-'+h[0]+'-'+m,h[1]+': 4 weeks in a row',h[0]==='guasha'?['A gua sha roller']:MEDIUM])})});
+  goals.forEach(g=>{if(total()>=g.at)out.push(['m-'+g.at,g.at+' all-time points',[g.t]])});
+  active().filter(h=>h.times).forEach(h=>{let run=0,prev=null;weeks().forEach(m=>{if(!met(m,h)){run=0;prev=m;return}run=prev&&add(prev,7)===m?run+1:1;prev=m;
+    if(run===1)out.push(['s1-'+h.id+'-'+m,h.name+': a week on target',SMALL]);
+    if(run%4===0)out.push(['s4-'+h.id+'-'+m,h.name+': 4 weeks in a row',MEDIUM])})});
   dates().forEach(d=>{const three=[d,add(d,-1),add(d,-2)];if(three.every(x=>isHeavy(day(x)))&&!isHeavy(day(add(d,-3))))out.push(['p-'+d,'A pick-me-up for some heavy days',['A coffee date','A long walk to relax']])});
-  const y=today.slice(0,4);if(today>=y+'-07-02'&&today<=y+'-07-16')out.push(['b-'+y,'Birthday week, something for you 🎂',MEDIUM]);
-  dates().filter(d=>day(d).h?.novel).forEach(d=>out.push(['n-'+d,'You finished a novel',['A café reading date','Your next book']]));
-  return out;
+  const y=today.slice(0,4),bd=cfgNow().bday;if(bd&&Math.abs(at(today)-at(y+'-'+bd))<=7*864e5+36e5)out.push(['b-'+y,'Birthday week, something for you 🎂',MEDIUM]);
+  dates().filter(d=>day(d).h?.novel).forEach(d=>out.push(['n-'+d,'You finished a novel',SMALL]));
+  return out.filter(r=>r[2].length);
 }
 
 function render(){
@@ -158,13 +203,17 @@ function render(){
   $('quote').textContent='✨ '+QUOTES[Math.floor(at(today)/864e5)%QUOTES.length];
   $('wk').textContent='This week: '+s+' / 100 points'+(w.exam?' (exam mode: treats at 40 and 55)':' (treats at 60 and 80)');
   $('wkbar').style.width=Math.min(100,s)+'%';
-  if(!$('habits').children.length)H.forEach(x=>{const b=el('button',null,'habit');b.id='h-'+x[0];b.style.background=x[6];
-    const star=el('span','★');star.style.cssText='font-size:22px;color:'+x[5];b.append(star,el('span',x[1]),el('span'));
-    b.onclick=()=>{const cur={...day(sel).h};cur[x[0]]=!cur[x[0]];setDay(sel,{h:cur})};$('habits').append(b)});
-  H.forEach(x=>{const b=$('h-'+x[0]),on=!!h[x[0]],c=count(m,x[0]),weekend=at(sel).getDay()%6===0;
+  const shown=active(),sig=JSON.stringify(shown);
+  if($('habits').dataset.sig!==sig){$('habits').dataset.sig=sig;$('habits').replaceChildren(...shown.map(x=>{const b=el('button',null,'habit');b.id='h-'+x.id;b.style.background=x.colour+'22';
+    const star=el('span','★');star.style.cssText='font-size:22px;color:'+x.colour;b.append(star,el('span',x.name),el('span'));
+    b.onclick=()=>{const cur={...day(sel).h};if(cur[x.id])delete cur[x.id];else cur[x.id]=worth(x);setDay(sel,{h:cur})};return b}))}
+  shown.forEach(x=>{const b=$('h-'+x.id),on=!!h[x.id],c=count(m,x.id),weekend=at(sel).getDay()%6===0;
     b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);
-    b.disabled=!on&&(c>=x[4]||(x[0]==='study'&&!weekend));
-    b.lastChild.textContent=(x[3]?c+'/'+x[3]+' · ':'')+'+'+x[2]+(on?' ✅':' ☐')});
+    b.disabled=!on&&(c>=maxOf(x)||(x.id==='study'&&x.times===1&&!weekend));
+    b.lastChild.textContent=(x.times?c+'/'+x.times+' · ':'')+'+'+(on?earned(x.id,h[x.id]):worth(x))+(on?' ✅':' ☐')});
+  $('empty').hidden=!!shown.length;
+  $('book').parentElement.hidden=!shown.some(x=>x.id==='novel');
+  $('save').parentElement.hidden=!shown.some(x=>x.id==='saving');
   const graceDay=weekDays(m).find(d=>day(d).grace);
   $('grace').textContent=day(sel).grace?'Grace day ✓ (tap to undo)':graceDay?'Grace day used':'Use grace day (1 a week)';
   $('grace').disabled=!!graceDay&&!day(sel).grace;
@@ -172,9 +221,11 @@ function render(){
   const bk=docs.book||{};if(document.activeElement!==$('book'))$('book').value=bk.title||'';
   $('bookleft').textContent=bk.start?Math.max(0,14-Math.round((at(today)-at(bk.start))/864e5))+' days left':'';
 
-  const t=total(),next=[300,1000,2000,3000,4000].find(n=>n>t)||4000;
-  $('all').textContent='All-time: '+t+' points. Next milestone: '+next;
-  $('allbar').style.width=Math.min(100,t/next*100)+'%';
+  const t=total(),gs=cfgNow().goals,next=gs.find(g=>g.at>t)?.at,end=cfgNow().end;
+  const left=end?Math.round((at(end)-at(today))/864e5):null;
+  $('goal').textContent=!end?'Set your end date in the Habits tab.':left<0?'Your goal period ended on '+nice(end)+'. You reached '+t+' points 🎉':left+' days left, until '+nice(end);
+  $('all').textContent='All-time: '+t+' points.'+(next?' Next goal: '+next:'');
+  $('allbar').style.width=(next?Math.min(100,t/next*100):t?100:0)+'%';
   const saved=dates().filter(d=>d.startsWith(month)&&day(d).h?.saving).length*1000;
   $('save').textContent='Saved this month: KSh '+saved.toLocaleString()+' / 4,000';
   $('savebar').style.width=Math.min(100,saved/40)+'%';
@@ -182,15 +233,16 @@ function render(){
   $('cal').replaceChildren(...['M','T','W','T','F','S','S'].map(x=>el('strong',x)));
   for(let i=(at(month+'-01').getDay()+6)%7;i;i--)$('cal').append(el('span'));
   for(let d=month+'-01';d.startsWith(month);d=add(d,1)){const b=el('button',String(+d.slice(8))),box=el('div');
-    H.forEach(x=>{if(day(d).h?.[x[0]]){const st=el('span','★');st.style.color=x[5];box.append(st)}});
+    all().forEach(x=>{if(day(d).h?.[x.id]){const st=el('span','★');st.style.color=x.colour;box.append(st)}});
     b.append(box);b.setAttribute('aria-label',nice(d)+', '+pts(d)+' points');b.disabled=d>today;if(d===sel)b.classList.add('on');
     b.onclick=()=>{sel=d;render();tab('today')};$('cal').append(b)}
   const tw=week(monday(today));if(document.activeElement!==$('win'))$('win').value=tw.win||'';
   $('wins').replaceChildren(...Object.keys(docs).filter(k=>k.startsWith('w-')&&docs[k].win&&k!=='w-'+monday(today)).sort().reverse().map(k=>el('p','🏆 '+nice(k.slice(2))+': '+docs[k].win)));
   $('weeks').replaceChildren(...weeks().reverse().map(x=>el('div','Week of '+nice(x)+': '+score(x)+' points')));
   if(!weeks().length)$('weeks').textContent='Your first score shows after your first tick.';
-  $('streaks').replaceChildren(...H.filter(x=>x[3]).map(x=>el('div','🔥 '+x[1]+': '+streak(x))));
+  $('streaks').replaceChildren(...shown.filter(x=>x.times).map(x=>el('div','🔥 '+x.name+': '+streak(x))));
 
+  renderHabits();
   $('mdate').textContent=nice(sel);
   if(!$('moods').children.length)MOODS.forEach(x=>{const b=el('button',x[1]);b.id='m-'+x[0];b.style.background=x[2];b.onclick=()=>{const cur=moodsOf(day(sel));setDay(sel,{mood:'',moods:cur.includes(x[0])?cur.filter(k=>k!==x[0]):[...cur,x[0]]})};$('moods').append(b)});
   MOODS.forEach(x=>{const on=moodsOf(day(sel)).includes(x[0]);$('m-'+x[0]).classList.toggle('on',on);$('m-'+x[0]).setAttribute('aria-pressed',on)});
@@ -212,10 +264,56 @@ function render(){
   $('sub').textContent='Tick what you did, watch the stars add up';
   if(heavy>=10)$('sub').textContent='It has been heavy lately. Please talk to someone you trust or a campus counsellor.';
 }
+let editing=null;
+const setCfg=patch=>put('config',{...cfgNow(),...patch});
+function renderHabits(){
+  const c=cfgNow();
+  const keep=$('f-cat').value;$('f-cat').replaceChildren(...c.order.map(k=>{const o=el('option',CATS[k]);o.value=k;return o}));if(keep)$('f-cat').value=keep;
+  $('hlist').replaceChildren(...active().map(x=>{const row=el('div',null,'card row'),info=el('span','★ '+x.name+' · '+(x.times?x.times+'x a week':'bonus')+' · '+worth(x)+' pts');
+    info.style.cssText='flex:3;border-left:8px solid '+x.colour+';padding-left:8px';const e=el('button','Edit'),r=el('button','Remove');
+    e.onclick=()=>{editing=x.id;$('ftitle').textContent='Edit habit';$('f-name').value=x.name;$('f-cat').value=x.cat;$('f-times').value=x.times;$('f-hard').value=x.hard;$('f-colour').value=x.colour;$('f-cancel').hidden=false;scrollTo(0,0)};
+    r.onclick=()=>{if(r.dataset.sure)setCfg({habits:all().map(h=>h.id===x.id?{...h,gone:true}:h)});else{r.dataset.sure=1;r.textContent='Tap again'}};
+    row.append(info,e,r);return row}));
+  $('cats').replaceChildren(...c.order.map((k,i)=>{const row=el('div',null,'card row'),n=el('span',(i+1)+'. '+CATS[k]);n.style.flex=3;
+    const up=el('button','↑');up.setAttribute('aria-label','Move '+CATS[k]+' up');up.disabled=!i;
+    up.onclick=()=>{const o=[...c.order];[o[i-1],o[i]]=[o[i],o[i-1]];setCfg({order:o})};row.append(n,up);return row}));
+  const fill=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v};
+  fill('t-small',c.small.join('\n'));fill('t-medium',c.medium.join('\n'));fill('t-goals',c.goals.map(g=>g.at+': '+g.t).join('\n'));
+  fill('end',c.end);fill('rtime',c.rtime);fill('bday',c.bday?today.slice(0,4)+'-'+c.bday:'');
+  $('pace').textContent=c.end>today?'At 80 points a week you would reach about '+(Math.round((at(c.end)-at(today))/6048e5*8)*10)+' points by then. Set your final goal near that.':'';
+  $('gcal').href=calLink();
+  $('bigs').replaceChildren(...c.goals.map(g=>el('div','🎁 '+g.at+' points: '+g.t)));if(!c.goals.length)$('bigs').textContent='Add your goals in the Habits tab.';
+}
+for(let n=1;n<=7;n++){const o=el('option',n===7?'Every day':n+(n===1?' time':' times')+' a week');o.value=n;$('f-times').append(o)}
+{const o=el('option','One-off bonus (10 points)');o.value=0;$('f-times').append(o)}
+function resetForm(){editing=null;$('hform').reset();$('ftitle').textContent='Add a habit';$('f-cancel').hidden=true}
+$('f-cancel').onclick=resetForm;
+$('hform').onsubmit=e=>{e.preventDefault();if(!ready)return;const name=$('f-name').value.trim();if(!name)return;
+  const times=+$('f-times').value,x={...hb(editing||'c'+Date.now(),name,$('f-cat').value,times,+$('f-hard').value,$('f-colour').value),...(times?{}:{flat:10})};
+  setCfg({habits:editing?all().map(h=>h.id===editing?x:h):[...all(),x]});resetForm();warn('')};
+const lines=id=>$(id).value.split('\n').map(x=>x.trim()).filter(Boolean);
+$('t-small').onchange=()=>setCfg({small:lines('t-small')});
+$('t-medium').onchange=()=>setCfg({medium:lines('t-medium')});
+$('t-goals').onchange=()=>{const all=lines('t-goals'),g=all.map(x=>x.match(/^([\d,]+)\s*[:\-]\s*(.+)$/)).filter(Boolean).map(m=>({at:+m[1].replace(/,/g,''),t:m[2]})).filter(g=>g.at>0).sort((a,b)=>a.at-b.at);
+  if(g.length<all.length)return warn('Write each big goal as points: treat, for example 300: flowers');warn('');setCfg({goals:g})};
+$('end').onchange=()=>setCfg({end:$('end').value});
+$('rtime').onchange=()=>setCfg({rtime:$('rtime').value||'19:00'});
+$('starter').onclick=()=>setCfg(ORIGINAL);
+$('starter2').onclick=()=>{const{small,medium,goals,end}=ORIGINAL;setCfg({small,medium,goals,end})};
+function calParts(){const c=cfgNow(),stamp=d=>d.replace(/-/g,''),t=c.rtime.replace(':','')+'00';
+  const [hh,mm]=c.rtime.split(':').map(Number),fin=new Date(2000,0,1,hh,mm+15),z=n=>String(n).padStart(2,'0');
+  const startDay=stamp(today),endT=z(fin.getHours())+z(fin.getMinutes())+'00';
+  const until=c.end?new Date(at(c.end).getTime()+86399000).toISOString().replace(/[-:]|\.\d+/g,''):'';
+  return{from:startDay+'T'+t,to:(endT<t?stamp(add(today,1)):startDay)+'T'+endT,rule:'RRULE:FREQ=DAILY'+(until?';UNTIL='+until:''),url:location.href.split('#')[0]}}
+function calLink(){const p=calParts();return'https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:'⭐ Tick my stars',dates:p.from+'/'+p.to,recur:p.rule,ctz:Intl.DateTimeFormat().resolvedOptions().timeZone,details:p.url})}
+$('ics').onclick=()=>{const p=calParts(),tz=Intl.DateTimeFormat().resolvedOptions().timeZone,text=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//star-tracker//EN','BEGIN:VEVENT','UID:'+Date.now()+'@star-tracker','DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),
+  'DTSTART;TZID='+tz+':'+p.from,'DTEND;TZID='+tz+':'+p.to,p.rule,'SUMMARY:Tick my stars','DESCRIPTION:'+p.url,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Tick my stars','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const a=el('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/calendar'}));a.download='star-reminder.ics';a.click()};
+$('bday').onchange=()=>setCfg({bday:$('bday').value.slice(5)});
 function tab(name){
   document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='s-'+name);
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===name));
-  $('title').textContent={today:'Today',progress:'Progress',mood:'Mood',treats:'Treats'}[name];scrollTo(0,0);
+  $('title').textContent={today:'Today',progress:'Progress',mood:'Mood',treats:'Treats',habits:'Habits'}[name];scrollTo(0,0);
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 $('prev').onclick=()=>{sel=add(sel,-1);render()};
